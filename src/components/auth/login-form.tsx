@@ -24,7 +24,9 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-import { useToast } from "@/hooks/use-toast"
+import { toast } from "sonner"
+import Link from "next/link"
+import { useRouter } from "next/navigation"
 
 const loginSchema = z.object({
   email: z.string().min(1, { message: "이메일을 입력해주세요." }).email({
@@ -38,7 +40,7 @@ const loginSchema = z.object({
 type LoginFormValues = z.infer<typeof loginSchema>
 
 export function LoginForm() {
-  const { toast } = useToast()
+  const router = useRouter()
   const [isLoading, setIsLoading] = React.useState<boolean>(false)
 
   const form = useForm<LoginFormValues>({
@@ -58,14 +60,12 @@ export function LoginForm() {
       
       // We accept `admin@example.com` and `password` as correct credentials for demo purposes
       if (data.email === "admin@example.com" && data.password === "password") {
-        toast({
-          title: "로그인 성공",
+        toast.success("로그인 성공", {
           description: "환영합니다! 시스템에 성공적으로 로그인했습니다.",
         })
+        router.push("/dashboard")
       } else {
-        toast({
-          variant: "destructive",
-          title: "인증 실패",
+        toast.error("인증 실패", {
           description: "이메일 또는 비밀번호가 일치하지 않습니다.",
         })
       }
@@ -112,9 +112,9 @@ export function LoginForm() {
                 <FormItem>
                   <div className="flex items-center justify-between">
                     <FormLabel>비밀번호</FormLabel>
-                    <a href="#" className="text-sm font-medium text-primary hover:underline" tabIndex={-1}>
+                    <Link href="/forgot-password" className="text-sm font-medium text-primary hover:underline" tabIndex={-1}>
                       비밀번호를 잊으셨나요?
-                    </a>
+                    </Link>
                   </div>
                   <FormControl>
                     <Input 
@@ -145,9 +145,9 @@ export function LoginForm() {
       <CardFooter className="flex justify-center">
         <div className="text-sm text-muted-foreground">
           계정이 없으신가요?{" "}
-          <a href="#" className="font-semibold text-primary hover:underline">
+          <Link href="/signup" className="font-semibold text-primary hover:underline">
             회원가입
-          </a>
+          </Link>
         </div>
       </CardFooter>
     </Card>
