@@ -27,6 +27,7 @@ import {
 import { toast } from "sonner"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
+import { createClient } from "@/utils/supabase/client"
 
 const loginSchema = z.object({
   email: z.string().min(1, { message: "이메일을 입력해주세요." }).email({
@@ -54,22 +55,31 @@ export function LoginForm() {
   async function onSubmit(data: LoginFormValues) {
     setIsLoading(true)
 
-    // Simulate an API call
-    setTimeout(() => {
-      setIsLoading(false)
-      
-      // We accept `admin@example.com` and `password` as correct credentials for demo purposes
-      if (data.email === "admin@example.com" && data.password === "password") {
+    try {
+      const supabase = createClient()
+      const { error } = await supabase.auth.signInWithPassword({
+        email: data.email,
+        password: data.password,
+      })
+
+      if (error) {
+        toast.error("로그인 실패", {
+          description: error.message,
+        })
+      } else {
         toast.success("로그인 성공", {
           description: "환영합니다! 시스템에 성공적으로 로그인했습니다.",
         })
         router.push("/dashboard")
-      } else {
-        toast.error("인증 실패", {
-          description: "이메일 또는 비밀번호가 일치하지 않습니다.",
-        })
+        router.refresh()
       }
-    }, 1500)
+    } catch (e) {
+      toast.error("오류 발생", {
+        description: "로그인 중 알 수 없는 오류가 발생했습니다.",
+      })
+    } finally {
+      setIsLoading(false)
+    }
   }
 
   return (
@@ -143,9 +153,9 @@ export function LoginForm() {
         </Form>
       </CardContent>
       <CardFooter className="flex justify-center">
-        <div className="text-sm text-muted-foreground">
+        <div className="text-sm text-muted-foreground relative z-10 w-full text-center">
           계정이 없으신가요?{" "}
-          <Link href="/signup" className="font-semibold text-primary hover:underline">
+          <Link href="/signup" className="font-semibold text-primary hover:underline cursor-pointer block mt-2 p-2 hover:bg-muted rounded-md transition-colors w-full">
             회원가입
           </Link>
         </div>

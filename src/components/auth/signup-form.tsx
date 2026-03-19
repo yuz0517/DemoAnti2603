@@ -27,6 +27,7 @@ import {
 } from "@/components/ui/card"
 import { toast } from "sonner"
 import { useRouter } from "next/navigation"
+import { createClient } from "@/utils/supabase/client"
 
 const signupSchema = z.object({
   name: z.string().min(2, { message: "이름을 2자 이상 입력해주세요." }),
@@ -61,14 +62,51 @@ export function SignupForm() {
   async function onSubmit(data: SignupFormValues) {
     setIsLoading(true)
 
-    // Simulate API call
-    setTimeout(() => {
-      setIsLoading(false)
-      toast.success("회원가입 완료", {
-        description: "계정이 성공적으로 생성되었습니다. 로그인 해주세요.",
+    try {
+      const supabase = createClient()
+      const { data: authData, error } = await supabase.auth.signUp({
+        email: data.email,
+        password: data.password,
+        options: {
+          data: {
+            full_name: data.name,
+          }
+        }
       })
-      router.push("/")
-    }, 1500)
+
+      if (error) {
+        let errorMessage = error.message;
+        
+        // Rate limit 초과 에러인 경우 더 친절한 메시지 제공
+        if (error.message.toLowerCase().includes("rate limit") || error.status === 429) {
+          errorMessage = "이메일 발송 제한을 초과했습니다. 계속 테스트하려면 Supabase 대시보드 (Authentication settings)에서 이메일 전송률 제한을 늘리거나 'Confirm email' 옵션을 꺼주세요.";
+        }
+        
+        toast.error("회원가입 실패", {
+          description: errorMessage,
+        })
+      } else {
+        // 이메일 인증이 꺼져있다면 session이 바로 발급됩니다.
+        if (authData.session) {
+          toast.success("가입 완료", {
+            description: "회원가입과 동시에 로그인되었습니다.",
+          })
+          router.push("/dashboard")
+          router.refresh()
+        } else {
+          toast.success("가입 완료", {
+            description: "계정이 생성되었습니다. (이메일 인증이 필요할 수 있습니다)",
+          })
+          router.push("/")
+        }
+      }
+    } catch (e) {
+      toast.error("오류 발생", {
+        description: "회원가입 중 오류가 발생했습니다.",
+      })
+    } finally {
+      setIsLoading(false)
+    }
   }
 
   return (

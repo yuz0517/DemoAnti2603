@@ -27,6 +27,7 @@ import {
 } from "@/components/ui/card"
 import { toast } from "sonner"
 import { useRouter } from "next/navigation"
+import { createClient } from "@/utils/supabase/client"
 
 const forgotPasswordSchema = z.object({
   email: z.string().min(1, { message: "이메일을 입력해주세요." }).email({
@@ -50,14 +51,29 @@ export function ForgotPasswordForm() {
   async function onSubmit(data: ForgotPasswordFormValues) {
     setIsLoading(true)
 
-    // Simulate API call
-    setTimeout(() => {
-      setIsLoading(false)
-      toast.success("초기화 이메일 전송 완료", {
-        description: `${data.email} 주소로 비밀번호 재설정 링크를 보냈습니다.`,
+    try {
+      const supabase = createClient()
+      const { error } = await supabase.auth.resetPasswordForEmail(data.email, {
+        redirectTo: `${window.location.origin}/reset-password`,
       })
-      router.push("/")
-    }, 1500)
+
+      if (error) {
+        toast.error("전송 실패", {
+          description: error.message,
+        })
+      } else {
+        toast.success("초기화 이메일 전송 완료", {
+          description: `${data.email} 주소로 비밀번호 재설정 링크를 보냈습니다.`,
+        })
+        router.push("/")
+      }
+    } catch (e) {
+      toast.error("오류 발생", {
+        description: "비밀번호 재설정 링크 전송 중 오류가 발생했습니다.",
+      })
+    } finally {
+      setIsLoading(false)
+    }
   }
 
   return (
